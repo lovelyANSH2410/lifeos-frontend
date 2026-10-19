@@ -9,7 +9,8 @@ export enum Tab {
   Exams = 'Exams',
   Journal = 'Journal',
   Ideas = 'Ideas',
-  SubscriptionPlans = 'SubscriptionPlans'
+  SubscriptionPlans = 'SubscriptionPlans',
+  Brain = 'Brain'
 }
 
 // Exam / Subject / Topic types (for Exams feature)

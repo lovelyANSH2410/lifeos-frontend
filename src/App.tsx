@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { 
   LayoutDashboard, 
@@ -17,7 +16,8 @@ import {
   Crown,
   LogOut,
   Lightbulb,
-  GraduationCap
+  GraduationCap,
+  Brain
 } from 'lucide-react';
 import { Tab, Plan } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
@@ -39,6 +39,7 @@ import SubscriptionsView from '@/components/features/SubscriptionsView';
 import SubscriptionPlansView from '@/components/features/SubscriptionPlansView';
 import JournalView from '@/components/features/JournalView';
 import IdeaInboxView from '@/components/features/IdeaInboxView';
+import BrainView from '@/components/features/BrainView';
 import ProfileModal from './components/features/ProfileModal';
 import { useScreenSize } from '@/hooks/useScreenSize';
 
@@ -134,6 +135,7 @@ const App: React.FC = () => {
           <SidebarItem icon={Repeat} label="Subscriptions" active={activeTab === Tab.Subscriptions} onClick={() => setActiveTab(Tab.Subscriptions)} collapsed={!isSidebarOpen} />
           <SidebarItem icon={Book} label="Personal Diary" active={activeTab === Tab.Journal} onClick={() => setActiveTab(Tab.Journal)} collapsed={!isSidebarOpen} />
           <SidebarItem icon={Lightbulb} label="Idea Inbox" active={activeTab === Tab.Ideas} onClick={() => setActiveTab(Tab.Ideas)} collapsed={!isSidebarOpen} />
+          <SidebarItem icon={Brain} label="AI Brain" active={activeTab === Tab.Brain} onClick={() => setActiveTab(Tab.Brain)} collapsed={!isSidebarOpen} />
         </nav>
         
         <div className="p-4 border-t border-white/5 space-y-2">
@@ -210,7 +212,7 @@ const App: React.FC = () => {
         <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-teal-900/10 rounded-full blur-[120px] pointer-events-none"></div>
 
         {/* Glass Header */}
-        <header className="h-16 flex items-center justify-between px-6 md:px-8 border-b border-white/5 z-40 shrink-0 glass-panel sticky top-0">
+        <header className="h-16 flex items-center justify-between px-6 md:px-8 border-b border-white/10 z-50 shrink-0 bg-[#0F131F] backdrop-blur-xl sticky top-0">
           <div className="flex items-center gap-4 flex-1">
              <button 
                onClick={() => setIsMobileSidebarOpen(true)} 
@@ -246,9 +248,9 @@ const App: React.FC = () => {
         </header>
 
         {/* Scrollable Canvas */}
-        <main className="flex-1 overflow-y-auto custom-scrollbar relative z-10 pb-20 sm:pb-0">
-          <div className="max-w-7xl mx-auto p-4 sm:p-6 md:p-8 lg:p-10">
-            <div className="animate-enter">
+        <main className={`flex-1 min-h-0 ${activeTab === Tab.Brain ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'} custom-scrollbar relative z-10 pb-20 sm:pb-0`}>
+          <div className={`${activeTab === Tab.Brain ? 'flex-1 min-h-0 flex flex-col w-full' : ''} max-w-7xl mx-auto p-4 sm:p-6 md:p-8 lg:p-10`}>
+            <div className={`animate-enter ${activeTab === Tab.Brain ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
               {activeTab === Tab.Dashboard && <Dashboard setActiveTab={setActiveTab} />}
               {activeTab === Tab.Entertainment && <WatchView />}
               {activeTab === Tab.Dates && <DateNightView />}
@@ -260,6 +262,7 @@ const App: React.FC = () => {
               {activeTab === Tab.SubscriptionPlans && <SubscriptionPlansView />}
               {activeTab === Tab.Journal && <JournalView setActiveTab={setActiveTab} />}
               {activeTab === Tab.Ideas && <IdeaInboxView />}
+              {activeTab === Tab.Brain && <BrainView />}
             </div>
           </div>
         </main>
