@@ -157,6 +157,7 @@ export const FIXED_EXPENSE_ENDPOINTS = {
 };
 
 export const TRANSACTION_ENDPOINTS = {
+  GET_BY_ID: (id: string) => `/transactions/${id}`,
   CREATE: "/transactions",
   GET_ALL: "/transactions",
   GET_MONTHLY: "/transactions/monthly",
@@ -197,7 +198,9 @@ export const BRAIN_ENDPOINTS = {
   CONVERSATIONS: "/brain/conversations",
   CONVERSATION: (id: string) => `/brain/conversations/${id}`,
   EXECUTE: "/brain/execute",
+  CANCEL: "/brain/cancel",
   USAGE: "/brain/usage",
+  GOOGLE_CALENDAR: "/brain/connectors/google-calendar",
 };
 
 // Local storage keys

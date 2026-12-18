@@ -19,8 +19,10 @@ const apiRequest = async <T>(endpoint: string, options: RequestInit = {}): Promi
 // --- Types ---
 
 export interface ChatMessage {
+  _id?: string;
   role: 'user' | 'assistant' | 'system' | 'tool';
   content: string;
+  source?: 'live';
   toolCalls?: ToolCall[];
   toolResult?: { toolCallId: string; name: string; result: any; isError: boolean };
   timestamp?: string;
@@ -30,12 +32,15 @@ export interface ToolCall {
   id: string;
   name: string;
   arguments: Record<string, any>;
-  status: 'pending' | 'confirmed' | 'executed' | 'failed';
+  status: 'pending' | 'confirmed' | 'executing' | 'executed' | 'failed' | 'cancelled' | 'expired';
+  expiresAt?: string;
+  targetLabel?: string;
+  confirmationPhrase?: string;
   result?: any;
   verification?: {
     risk: 'low' | 'medium' | 'high' | 'critical';
     warnings: string[];
-    confidence: number;
+    confidence?: number;
   };
   category?: string;
 }
@@ -87,11 +92,12 @@ export const streamChat = async (message: string, conversationId?: string | null
 export const executeConfirmedToolCall = async (
   toolCallId: string,
   conversationId: string,
-  editedArgs?: Record<string, any>
+  editedArgs?: Record<string, any>,
+  confirmation?: string
 ) => {
-  return apiRequest<any>(BRAIN_ENDPOINTS.EXECUTE, {
+  return apiRequest<{ data: ToolCall }>(BRAIN_ENDPOINTS.EXECUTE, {
     method: 'POST',
-    body: JSON.stringify({ toolCallId, conversationId, editedArgs })
+    body: JSON.stringify({ toolCallId, conversationId, editedArgs, confirmation })
   });
 };
 
@@ -113,3 +119,50 @@ export const getUsage = async () => {
   const response = await apiRequest<any>(BRAIN_ENDPOINTS.USAGE);
   return response.data as UsageStats;
 };
+
+export const cancelProposedToolCall = (toolCallId: string, conversationId: string) =>
+  apiRequest<{ data: ToolCall }>(BRAIN_ENDPOINTS.CANCEL, {
+    method: 'POST',
+    body: JSON.stringify({ toolCallId, conversationId })
+  });
+
+export type GoogleCalendarStatus = 'unconfigured' | 'disconnected' | 'connected' | 'reconnect';
+type CalendarConnection = { status: GoogleCalendarStatus };
+
+export async function getGoogleCalendarStatus() {
+  return (await apiRequest<{ data: CalendarConnection }>(BRAIN_ENDPOINTS.GOOGLE_CALENDAR)).data;
+}
+
+export async function startGoogleCalendarConnection() {
+  return (await apiRequest<{ data: { url: string } }>(`${BRAIN_ENDPOINTS.GOOGLE_CALENDAR}/start`, {
+    method: 'POST'
+  })).data;
+}
+
+export async function finishGoogleCalendarConnection(ticket: string) {
+  return (await apiRequest<{ data: CalendarConnection }>(`${BRAIN_ENDPOINTS.GOOGLE_CALENDAR}/finish`, {
+    method: 'POST', body: JSON.stringify({ ticket })
+  })).data;
+}
+
+export async function disconnectGoogleCalendar() {
+  return (await apiRequest<{ data: CalendarConnection & { googleRevoked: boolean } }>(BRAIN_ENDPOINTS.GOOGLE_CALENDAR, {
+    method: 'DELETE'
+  })).data;
+}
+
+export type LiveAvailability = 'disabled' | 'setup_required' | 'ready';
+
+export async function getLiveAvailability(signal: AbortSignal) {
+  return (await apiRequest<{ data: { status: LiveAvailability } }>('/brain/live', { signal })).data.status;
+}
+
+export async function createLiveSocket(conversationId: string | null, signal: AbortSignal) {
+  const { data } = await apiRequest<{ data: { ticket: string } }>('/brain/live/ticket', {
+    method: 'POST', body: JSON.stringify({ conversationId, shareWithFish: true }), signal
+  });
+  const url = new URL(`${API_BASE_URL.replace(/\/$/, '')}/brain/live/socket`, window.location.href);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  signal.throwIfAborted();
+  return new WebSocket(url, ['lifeos-live-v1', data.ticket]);
+}

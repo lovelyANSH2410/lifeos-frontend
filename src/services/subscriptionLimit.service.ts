@@ -11,7 +11,8 @@ export const FEATURE_DISPLAY_NAMES: Record<string, string> = {
   gifting: 'Gift Ideas',
   subscriptions: 'Subscriptions',
   vault: 'Vault Credentials',
-  documents: 'Vault Documents'
+  documents: 'Vault Documents',
+  brain: 'AI Brain'
 };
 
 /**
@@ -91,6 +92,12 @@ const getFeatureLimitForPlan = (plan: SubscriptionPlan, featureName: string): nu
       FREE: 0,
       PRO: -1,
       COUPLE: -1,
+      LIFETIME: -1
+    },
+    brain: {
+      FREE: 0,
+      PRO: 0,
+      COUPLE: 0,
       LIFETIME: -1
     }
   };

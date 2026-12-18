@@ -50,7 +50,7 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#020617] relative overflow-hidden">
+    <div className="lifeos-auth min-h-screen flex items-center justify-center bg-[#020617] relative overflow-hidden">
       {/* Animated Grid Background */}
       <div className="absolute inset-0 opacity-20">
         <div

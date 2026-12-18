@@ -19,6 +19,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import BottomSheet from '@/components/common/BottomSheet';
 import type { DashboardData } from '@/types';
+import AIBrainGlimpse from './AIBrainGlimpse';
 
 const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTab }) => {
   const { user } = useAuth();
@@ -140,6 +141,9 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
             {dashboardData.greeting.message} 👋
           </h1>
         </div>
+
+        {/* AI BRAIN GLIMPSE - Mobile */}
+        <AIBrainGlimpse setActiveTab={setActiveTab} />
 
         {/* PRIORITY STRIP - Horizontal Scroll */}
         {upcomingItems.length > 0 && (
@@ -409,6 +413,9 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
           </div>
         </div>
 
+        {/* AI BRAIN GLIMPSE - Tablet */}
+        <AIBrainGlimpse setActiveTab={setActiveTab} />
+
         {/* Row 1: Money Snapshot + Upcoming */}
         <div className="grid grid-cols-2 gap-4">
           {/* Money Snapshot */}
@@ -473,9 +480,9 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
           )}
         </div>
 
-        {/* Row 2: Continue Watching + Active Plan (if exists) */}
-        <div className="grid grid-cols-2 gap-4">
-          {dashboardData.continueWatching && (
+        {/* Row 2: Continue Watching + AI Brain Glimpse (Right column) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          {dashboardData.continueWatching ? (
             <div
               onClick={() => setActiveTab(Tab.Entertainment)}
               className="modern-card p-5 cursor-pointer rounded-2xl"
@@ -507,11 +514,12 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
                 </div>
               </div>
             </div>
+          ) : (
+            <div className="hidden md:block" />
           )}
-          {/* Placeholder for Active Plan if needed */}
-          <div className="modern-card p-5 rounded-2xl opacity-50">
-            <p className="text-xs text-gray-500">Active Plan</p>
-          </div>
+
+          {/* AI Brain Glimpse on the Right */}
+          <AIBrainGlimpse setActiveTab={setActiveTab} />
         </div>
 
         {/* Row 3: Quick Capture (full width) */}
@@ -522,7 +530,7 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
               onChange={(e) => setQuickCaptureText(e.target.value)}
               placeholder="What's on your mind?"
               rows={3}
-              className="w-full bg-[#0B0F17] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 outline-none transition-all resize-none mb-3"
+              className="w-full bg-[#0B0F17] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 outline-none transition-all resize-none mb-3 text-sm"
             />
             <div className="flex gap-2">
               <button
@@ -591,7 +599,7 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
     );
   }
 
-  // Desktop Layout (existing)
+  // Desktop Layout
   return (
     <div className="space-y-6 animate-enter">
       {/* HEADER */}
@@ -611,159 +619,160 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
         </div>
       </div>
 
-      {/* UPCOMING - Horizontal Cards */}
-      {upcomingItems.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {upcomingItems.map((item, index) => {
-            if (item?.type === 'payment') {
-              const payment = item.data as typeof dashboardData.upcoming.nextPayment;
-              return (
-                <div
-                  key={index}
-                  onClick={() => setActiveTab(Tab.Money)}
-                  className="modern-card p-6 cursor-pointer group hover:bg-[#1A2235] transition-colors rounded-2xl"
-                >
-                  <div className="flex items-center gap-2 mb-4">
-                    <Calendar className="w-4 h-4 text-red-400" />
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">PAYMENT</span>
-                  </div>
-                  <h3 className="text-xl font-bold text-white mb-2">{payment.title}</h3>
-                  <p className="text-sm text-gray-400 mb-3">in {payment.dueInDays} days</p>
-                  <p className="text-2xl font-bold text-white">{formatCurrency(payment.amount)}</p>
-                </div>
-              );
-            }
-            
-            if (item?.type === 'subscription') {
-              const subscription = item.data as typeof dashboardData.upcoming.nextSubscription;
-              const renewsText = subscription.renewsInDays === 0 
-                ? 'Renews today' 
-                : subscription.renewsInDays === 1 
-                ? 'Renews tomorrow'
-                : `Renews in ${subscription.renewsInDays} days`;
-              
-              return (
-                <div
-                  key={index}
-                  onClick={() => setActiveTab(Tab.Subscriptions)}
-                  className="modern-card p-6 cursor-pointer group hover:bg-[#1A2235] transition-colors rounded-2xl"
-                >
-                  <div className="flex items-center gap-2 mb-4">
-                    <TrendingUp className="w-4 h-4 text-purple-400" />
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">SUBSCRIPTION</span>
-                  </div>
-                  <h3 className="text-xl font-bold text-white mb-2">{subscription.name}</h3>
-                  <p className="text-sm text-gray-400 mb-3">{renewsText}</p>
-                  <p className="text-2xl font-bold text-white">{formatCurrency(subscription.amount)}</p>
-                </div>
-              );
-            }
-            
-            if (item?.type === 'trip') {
-              const trip = item.data as typeof dashboardData.upcoming.nextTrip;
-              return (
-                <div
-                  key={index}
-                  onClick={() => setActiveTab(Tab.Travel)}
-                  className="modern-card p-6 cursor-pointer group hover:bg-[#1A2235] transition-colors rounded-2xl relative overflow-hidden"
-                >
-                  {trip.image && (
-                    <div className="absolute inset-0 opacity-10">
-                      <img 
-                        src={trip.image} 
-                        alt={trip.title}
-                        className="w-full h-full object-cover"
-                      />
+      {/* 2-COLUMN MAIN GRID: LEFT (Feed) & RIGHT (AI Brain + Activity) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Left Column (2 cols) */}
+        <div className="lg:col-span-2 space-y-6 min-w-0">
+          {/* UPCOMING - Horizontal Cards */}
+          {upcomingItems.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {upcomingItems.map((item, index) => {
+                if (item?.type === 'payment') {
+                  const payment = item.data as typeof dashboardData.upcoming.nextPayment;
+                  return (
+                    <div
+                      key={index}
+                      onClick={() => setActiveTab(Tab.Money)}
+                      className="modern-card p-5 cursor-pointer group hover:bg-[#1A2235] transition-colors rounded-2xl"
+                    >
+                      <div className="flex items-center gap-2 mb-3">
+                        <Calendar className="w-4 h-4 text-red-400" />
+                        <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">PAYMENT</span>
+                      </div>
+                      <h3 className="text-base font-bold text-white mb-1 line-clamp-1">{payment.title}</h3>
+                      <p className="text-xs text-gray-400 mb-2">in {payment.dueInDays} days</p>
+                      <p className="text-xl font-bold text-white">{formatCurrency(payment.amount)}</p>
                     </div>
-                  )}
-                  <div className="relative z-10">
-                    <div className="flex items-center gap-2 mb-4">
-                      <Plane className="w-4 h-4 text-sky-400" />
-                      <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">TRIP</span>
+                  );
+                }
+
+                if (item?.type === 'subscription') {
+                  const subscription = item.data as typeof dashboardData.upcoming.nextSubscription;
+                  const renewsText = subscription.renewsInDays === 0
+                    ? 'Renews today'
+                    : subscription.renewsInDays === 1
+                    ? 'Renews tomorrow'
+                    : `Renews in ${subscription.renewsInDays} days`;
+
+                  return (
+                    <div
+                      key={index}
+                      onClick={() => setActiveTab(Tab.Subscriptions)}
+                      className="modern-card p-5 cursor-pointer group hover:bg-[#1A2235] transition-colors rounded-2xl"
+                    >
+                      <div className="flex items-center gap-2 mb-3">
+                        <TrendingUp className="w-4 h-4 text-purple-400" />
+                        <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">SUBSCRIPTION</span>
+                      </div>
+                      <h3 className="text-base font-bold text-white mb-1 line-clamp-1">{subscription.name}</h3>
+                      <p className="text-xs text-gray-400 mb-2">{renewsText}</p>
+                      <p className="text-xl font-bold text-white">{formatCurrency(subscription.amount)}</p>
                     </div>
-                    <h3 className="text-xl font-bold text-white mb-2">{trip.title}</h3>
-                    <p className="text-sm text-gray-400">in {trip.startsInDays} days</p>
-                  </div>
-                </div>
-              );
-            }
-            
-            return null;
-          })}
-        </div>
-      )}
+                  );
+                }
 
-      {/* MONEY SNAPSHOT & CONTINUE WATCHING - Side by Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Money Snapshot */}
-        <div className="modern-card p-6 rounded-2xl">
-          <div className="flex items-center gap-2 mb-6">
-            <Wallet className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">MONEY SNAPSHOT</span>
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-white mb-1">
-              {formatCurrency(dashboardData.moneySnapshot.currentBalance)}
-            </p>
-            {getUpcomingCount() > 0 && (
-              <p className="text-sm text-gray-400">
-                {getUpcomingCount()} {getUpcomingCount() === 1 ? 'payment' : 'payments'} ahead
-              </p>
-            )}
-          </div>
-        </div>
+                if (item?.type === 'trip') {
+                  const trip = item.data as typeof dashboardData.upcoming.nextTrip;
+                  return (
+                    <div
+                      key={index}
+                      onClick={() => setActiveTab(Tab.Travel)}
+                      className="modern-card p-5 cursor-pointer group hover:bg-[#1A2235] transition-colors rounded-2xl relative overflow-hidden"
+                    >
+                      {trip.image && (
+                        <div className="absolute inset-0 opacity-10">
+                          <img
+                            src={trip.image}
+                            alt={trip.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+                      <div className="relative z-10">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Plane className="w-4 h-4 text-sky-400" />
+                          <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">TRIP</span>
+                        </div>
+                        <h3 className="text-base font-bold text-white mb-1 line-clamp-1">{trip.title}</h3>
+                        <p className="text-xs text-gray-400">in {trip.startsInDays} days</p>
+                      </div>
+                    </div>
+                  );
+                }
 
-        {/* Continue Watching */}
-        {dashboardData.continueWatching && (
-          <div
-            onClick={() => setActiveTab(Tab.Entertainment)}
-            className="modern-card p-6 cursor-pointer group hover:bg-[#1A2235] transition-colors rounded-2xl"
-          >
-            <div className="flex items-center gap-2 mb-4">
-              <Film className="w-4 h-4 text-purple-400" />
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">CONTINUE WATCHING</span>
+                return null;
+              })}
             </div>
-            <div className="flex gap-4">
-              {dashboardData.continueWatching.poster && (
-                <img 
-                  src={typeof dashboardData.continueWatching.poster === 'string' 
-                    ? dashboardData.continueWatching.poster 
-                    : dashboardData.continueWatching.poster} 
-                  alt={dashboardData.continueWatching.title}
-                  className="w-16 h-24 rounded-xl object-cover border border-white/10 flex-shrink-0"
-                />
-              )}
-              <div className="flex-1 min-w-0">
-                <h3 className="text-lg font-bold text-white mb-1 truncate">{dashboardData.continueWatching.title}</h3>
-                {dashboardData.continueWatching.type === 'series' && dashboardData.continueWatching.season && dashboardData.continueWatching.episode && (
-                  <p className="text-sm text-gray-400 mb-2">
-                    S{dashboardData.continueWatching.season} E{dashboardData.continueWatching.episode}
+          )}
+
+          {/* MONEY SNAPSHOT & CONTINUE WATCHING - Side by Side */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Money Snapshot */}
+            <div className="modern-card p-6 rounded-2xl">
+              <div className="flex items-center gap-2 mb-6">
+                <Wallet className="w-4 h-4 text-emerald-400" />
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">MONEY SNAPSHOT</span>
+              </div>
+              <div>
+                <p className="text-3xl font-bold text-white mb-1">
+                  {formatCurrency(dashboardData.moneySnapshot.currentBalance)}
+                </p>
+                {getUpcomingCount() > 0 && (
+                  <p className="text-sm text-gray-400">
+                    {getUpcomingCount()} {getUpcomingCount() === 1 ? 'payment' : 'payments'} ahead
                   </p>
                 )}
-                {dashboardData.continueWatching.platform && (
-                  <p className="text-xs text-gray-500 mb-3">{dashboardData.continueWatching.platform}</p>
-                )}
-                <button 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveTab(Tab.Entertainment);
-                  }}
-                  className="text-sm text-purple-400 hover:text-purple-300 font-medium"
-                >
-                  Continue →
-                </button>
               </div>
             </div>
-          </div>
-        )}
-      </div>
 
-      {/* QUICK CAPTURE & RECENT ACTIVITY - Side by Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Quick Capture */}
-        {dashboardData.quickCapture.enabled && (
-          <div className="lg:col-span-2">
-            <div className="modern-card p-6 rounded-2xl h-full">
+            {/* Continue Watching */}
+            {dashboardData.continueWatching && (
+              <div
+                onClick={() => setActiveTab(Tab.Entertainment)}
+                className="modern-card p-6 cursor-pointer group hover:bg-[#1A2235] transition-colors rounded-2xl"
+              >
+                <div className="flex items-center gap-2 mb-4">
+                  <Film className="w-4 h-4 text-purple-400" />
+                  <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">CONTINUE WATCHING</span>
+                </div>
+                <div className="flex gap-4">
+                  {dashboardData.continueWatching.poster && (
+                    <img
+                      src={typeof dashboardData.continueWatching.poster === 'string'
+                        ? dashboardData.continueWatching.poster
+                        : dashboardData.continueWatching.poster}
+                      alt={dashboardData.continueWatching.title}
+                      className="w-16 h-24 rounded-xl object-cover border border-white/10 flex-shrink-0"
+                    />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-lg font-bold text-white mb-1 truncate">{dashboardData.continueWatching.title}</h3>
+                    {dashboardData.continueWatching.type === 'series' && dashboardData.continueWatching.season && dashboardData.continueWatching.episode && (
+                      <p className="text-sm text-gray-400 mb-2">
+                        S{dashboardData.continueWatching.season} E{dashboardData.continueWatching.episode}
+                      </p>
+                    )}
+                    {dashboardData.continueWatching.platform && (
+                      <p className="text-xs text-gray-500 mb-3">{dashboardData.continueWatching.platform}</p>
+                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveTab(Tab.Entertainment);
+                      }}
+                      className="text-sm text-purple-400 hover:text-purple-300 font-medium"
+                    >
+                      Continue →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Quick Capture (Full width of left column) */}
+          {dashboardData.quickCapture.enabled && (
+            <div className="modern-card p-6 rounded-2xl">
               <textarea
                 value={quickCaptureText}
                 onChange={(e) => setQuickCaptureText(e.target.value)}
@@ -804,13 +813,17 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
                 </button>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Recent Activity */}
-        {dashboardData.recentActivity.length > 0 && (
-          <div className="lg:col-span-1">
-            <div className="modern-card p-6 rounded-2xl h-full flex flex-col">
+        {/* Right Column (1 col): AI Brain Glimpse on top, Recent Activity below */}
+        <div className="lg:col-span-1 space-y-6 min-w-0">
+          {/* AI BRAIN GLIMPSE - Sits on the Right Side */}
+          <AIBrainGlimpse setActiveTab={setActiveTab} />
+
+          {/* Recent Activity */}
+          {dashboardData.recentActivity.length > 0 && (
+            <div className="modern-card p-6 rounded-2xl flex flex-col">
               <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4">Recent Activity</h3>
               <div className="space-y-2 flex-1">
                 {dashboardData.recentActivity.slice(0, 5).map((activity, index) => (
@@ -835,8 +848,8 @@ const Dashboard: React.FC<{ setActiveTab: (tab: Tab) => void }> = ({ setActiveTa
                 ))}
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

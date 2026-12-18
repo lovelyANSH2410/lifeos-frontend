@@ -6,16 +6,17 @@ import { useScreenSize } from '@/hooks/useScreenSize';
 import { getUserSubscription } from '@/services/userSubscription.service';
 import { canAccessFeature } from '@/services/subscriptionLimit.service';
 import UpgradePrompt from '@/components/common/UpgradePrompt';
-import type { VaultItem, CreateVaultItemData, VaultDocument, CreateVaultDocumentData, Tab } from '@/types';
+import { Tab, type VaultItem, type CreateVaultItemData, type VaultDocument, type CreateVaultDocumentData } from '@/types';
 import CredentialForm from './CredentialForm';
 import DocumentForm from './DocumentForm';
 
 interface VaultViewProps {
   setActiveTab?: (tab: Tab) => void;
+  initialSection?: 'creds' | 'docs';
 }
 
-const VaultView: React.FC<VaultViewProps> = ({ setActiveTab: setAppTab }) => {
-  const [activeTab, setActiveTab] = useState<'creds' | 'docs'>('creds');
+const VaultView: React.FC<VaultViewProps> = ({ setActiveTab: setAppTab, initialSection = 'creds' }) => {
+  const [activeTab, setActiveTab] = useState<'creds' | 'docs'>(initialSection);
   const [userSubscription, setUserSubscription] = useState<any>(null);
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true);
   const [showVaultUpgradePrompt, setShowVaultUpgradePrompt] = useState(false);

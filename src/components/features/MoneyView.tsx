@@ -24,39 +24,18 @@ const MoneyView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8 animate-enter">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-white">Money Management</h2>
-          <p className="text-gray-400">Track your finances, one transaction at a time.</p>
-        </div>
-      </div>
-
-      {/* Tab Navigation */}
-      <div className="flex gap-2 overflow-x-auto pb-2 scroll-smooth snap-x snap-mandatory -mx-4 px-4 scrollbar-hide">
-        {/* Spacer for proper left padding */}
-        <div className="w-0.5 flex-shrink-0"></div>
-        {tabs.map(tab => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all whitespace-nowrap snap-start ${
-                activeTab === tab.id
-                  ? 'bg-white text-black'
-                  : 'bg-[#151B28] text-gray-400 hover:text-white'
-              }`}
-            >
-              <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              <span className="hidden sm:inline">{tab.label}</span>
-              <span className="sm:hidden">{tab.label.split(' ')[0]}</span>
-            </button>
-          );
-        })}
-        {/* Spacer for proper right padding */}
-        <div className="w-0.5 flex-shrink-0"></div>
-      </div>
+    <div className="space-y-5">
+      <header className="planner-page-heading">
+        <h2>Money</h2>
+        <p>Spending, income and upcoming bills.</p>
+      </header>
+      <nav className="planner-section-tabs" aria-label="Money sections">
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>
+            <Icon size={15} aria-hidden="true"/> {label}
+          </button>
+        ))}
+      </nav>
 
       {/* Tab Content */}
       <div>

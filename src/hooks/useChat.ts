@@ -6,194 +6,93 @@ interface ChatState {
   messages: ChatMessage[];
   isStreaming: boolean;
   currentTokens: string;
-  pendingToolCalls: ToolCall[];
   conversationId: string | null;
   error: string | null;
   selectedModel: string;
 }
 
+const emptyChat = { messages: [], isStreaming: false, currentTokens: '', conversationId: null, error: null };
+
 export function useChat() {
   const [state, setState] = useState<ChatState>({
-    messages: [],
-    isStreaming: false,
-    currentTokens: '',
-    pendingToolCalls: [],
-    conversationId: null,
-    error: null,
-    selectedModel: localStorage.getItem('lifeos_brain_model') || 'gemini'
+    ...emptyChat,
+    selectedModel: localStorage.getItem('lifeos_brain_model') === 'openai' ? 'openai' : 'gemini'
   });
+  const streaming = useRef(false);
 
   const sendMessage = useCallback(async (text: string) => {
-    if (!text.trim() || state.isStreaming) return;
-
-    const userMessage: ChatMessage = { role: 'user', content: text, timestamp: new Date().toISOString() };
+    if (!text.trim() || streaming.current) return;
+    streaming.current = true;
+    const userMessage: ChatMessage = { role: 'user', content: text };
     setState(prev => ({
-      ...prev,
-      messages: [...prev.messages, userMessage],
-      isStreaming: true,
-      currentTokens: '',
-      pendingToolCalls: [],
-      error: null
+      ...prev, messages: [...prev.messages, userMessage], isStreaming: true, currentTokens: '', error: null
     }));
 
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
-      const reader = await brainService.streamChat(text, state.conversationId, state.selectedModel);
+      reader = await brainService.streamChat(text, state.conversationId, state.selectedModel);
       const decoder = new TextDecoder();
-
       let buffer = '';
-      let assistantContent = '';
-      let toolCalls: ToolCall[] = [];
-      let newConversationId = state.conversationId;
-
+      let completed = false;
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
         buffer += decoder.decode(value, { stream: true });
-
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        let currentEvent = '';
-        for (const line of lines) {
-          if (line.startsWith('event: ')) {
-            currentEvent = line.slice(7).trim();
-          } else if (line.startsWith('data: ')) {
-            const dataStr = line.slice(6);
-            if (dataStr === '{}') continue;
-
-            try {
-              const data = JSON.parse(dataStr);
-
-              switch (currentEvent) {
-                case 'token':
-                  assistantContent += data.text;
-                  setState(prev => ({ ...prev, currentTokens: assistantContent }));
-                  break;
-
-                case 'tool_call':
-                  toolCalls.push(data);
-                  setState(prev => ({ ...prev, pendingToolCalls: [...toolCalls] }));
-                  break;
-
-                case 'tool_result':
-                  const idx = toolCalls.findIndex(tc => tc.id === data.toolCallId);
-                  if (idx !== -1) {
-                    toolCalls[idx] = {
-                      ...toolCalls[idx],
-                      status: data.isError ? 'failed' : 'executed',
-                      result: data.result
-                    };
-                  }
-                  break;
-
-                case 'done':
-                  newConversationId = data.conversationId;
-                  if (data.pendingToolCalls?.length > 0) {
-                    toolCalls = toolCalls.map(tc => {
-                      const pending = data.pendingToolCalls.find((p: any) => p.id === tc.id);
-                      return pending ? { ...tc, ...pending } : tc;
-                    });
-                  }
-                  break;
-
-                case 'error':
-                  setState(prev => ({ ...prev, error: data.message }));
-                  break;
-              }
-            } catch (e) {
-              // Skip malformed JSON
-            }
+        const frames = buffer.split('\n\n');
+        buffer = frames.pop() || '';
+        for (const frame of frames) {
+          const event = frame.match(/^event: (.+)$/m)?.[1];
+          const payload = frame.match(/^data: (.+)$/m)?.[1];
+          if (!payload) continue;
+          const data = JSON.parse(payload);
+          if (event === 'error') throw new Error(data.message);
+          if (event === 'token') {
+            setState(prev => ({ ...prev, currentTokens: prev.currentTokens + data.text }));
+          }
+          if (event === 'reset') setState(prev => ({ ...prev, currentTokens: '' }));
+          if (event === 'done') {
+            completed = true;
+            const assistant: ChatMessage = { role: 'assistant', content: data.content, toolCalls: data.toolCalls };
+            setState(prev => ({
+              ...prev, messages: [...prev.messages, assistant], currentTokens: '', conversationId: data.conversationId
+            }));
           }
         }
       }
-
-      const assistantMessage: ChatMessage = {
-        role: 'assistant',
-        content: assistantContent,
-        toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-        timestamp: new Date().toISOString()
-      };
-
-      setState(prev => ({
-        ...prev,
-        messages: [...prev.messages, assistantMessage],
-        isStreaming: false,
-        currentTokens: '',
-        pendingToolCalls: toolCalls.filter(tc => tc.status === 'pending'),
-        conversationId: newConversationId
-      }));
-
-    } catch (error: any) {
-      setState(prev => ({
-        ...prev,
-        isStreaming: false,
-        currentTokens: '',
-        error: error.message || 'Failed to send message'
-      }));
+      if (!completed) throw new Error('The connection ended before AI Brain finished. Try sending your message again.');
+    } catch (error) {
+      setState(prev => ({ ...prev, error: (error as Error).message }));
+    } finally {
+      await reader?.cancel().catch(() => {});
+      streaming.current = false;
+      setState(prev => ({ ...prev, isStreaming: false, currentTokens: '' }));
     }
-  }, [state.isStreaming, state.conversationId]);
+  }, [state.conversationId, state.selectedModel]);
 
-  const confirmToolCall = useCallback(async (toolCallId: string, editedArgs?: Record<string, any>) => {
-    if (!state.conversationId) return;
-
-    try {
-      const result = await brainService.executeConfirmedToolCall(
-        toolCallId,
-        state.conversationId,
-        editedArgs
-      );
-
-      setState(prev => {
-        const messages = prev.messages.map(msg => {
-          if (!msg.toolCalls) return msg;
-          return {
-            ...msg,
-            toolCalls: msg.toolCalls.map(tc =>
-              tc.id === toolCallId
-                ? { ...tc, status: 'executed' as const, result: result.data?.result }
-                : tc
-            )
-          };
-        });
-
-        return {
-          ...prev,
-          messages,
-          pendingToolCalls: prev.pendingToolCalls.filter(tc => tc.id !== toolCallId)
-        };
-      });
-    } catch (error: any) {
-      setState(prev => ({ ...prev, error: error.message }));
-    }
-  }, [state.conversationId]);
-
-  const cancelToolCall = useCallback((toolCallId: string) => {
-    setState(prev => ({
+  const applyAction = useCallback((conversationId: string | undefined, action: ToolCall) => {
+    setState(prev => conversationId && prev.conversationId !== conversationId ? prev : {
       ...prev,
-      pendingToolCalls: prev.pendingToolCalls.filter(tc => tc.id !== toolCallId),
-      messages: prev.messages.map(msg => {
-        if (!msg.toolCalls) return msg;
-        return {
-          ...msg,
-          toolCalls: msg.toolCalls.map(tc =>
-            tc.id === toolCallId ? { ...tc, status: 'failed' as const } : tc
-          )
-        };
-      })
-    }));
+      messages: prev.messages.map(message => ({
+        ...message,
+        toolCalls: message.toolCalls?.map(tool => tool.id === action.id ? action : tool)
+      }))
+    });
   }, []);
 
+  const confirmToolCall = useCallback(async (id: string, args?: Record<string, any>, confirmation?: string) => {
+    if (!state.conversationId) return;
+    const { data } = await brainService.executeConfirmedToolCall(id, state.conversationId, args, confirmation);
+    applyAction(state.conversationId, data);
+  }, [state.conversationId, applyAction]);
+
+  const cancelToolCall = useCallback(async (id: string) => {
+    if (!state.conversationId) return;
+    const { data } = await brainService.cancelProposedToolCall(id, state.conversationId);
+    applyAction(state.conversationId, data);
+  }, [state.conversationId, applyAction]);
+
   const newConversation = useCallback(() => {
-    setState(prev => ({
-      messages: [],
-      isStreaming: false,
-      currentTokens: '',
-      pendingToolCalls: [],
-      conversationId: null,
-      error: null,
-      selectedModel: prev.selectedModel
-    }));
+    if (!streaming.current) setState(prev => ({ ...prev, ...emptyChat }));
   }, []);
 
   const setModel = useCallback((model: string) => {
@@ -202,29 +101,39 @@ export function useChat() {
   }, []);
 
   const loadConversation = useCallback(async (id: string) => {
+    if (streaming.current) return;
+    streaming.current = true;
     try {
       const conversation = await brainService.getConversationById(id);
       setState(prev => ({
-        messages: conversation.messages || [],
-        isStreaming: false,
-        currentTokens: '',
-        pendingToolCalls: [],
-        conversationId: id,
-        error: null,
-        selectedModel: prev.selectedModel
+        ...prev, ...emptyChat, messages: conversation.messages || [], conversationId: id
       }));
-    } catch (error: any) {
-      setState(prev => ({ ...prev, error: error.message }));
+    } catch (error) {
+      setState(prev => ({ ...prev, error: (error as Error).message }));
+    } finally {
+      streaming.current = false;
     }
   }, []);
 
-  return {
-    state,
-    sendMessage,
-    confirmToolCall,
-    cancelToolCall,
-    newConversation,
-    loadConversation,
-    setModel
-  };
+  const appendLiveMessage = useCallback((conversationId: string, message: ChatMessage) => {
+    setState(prev => {
+      if ((prev.conversationId && prev.conversationId !== conversationId)
+        || (message._id && prev.messages.some(item => item._id === message._id))) return prev;
+      return { ...prev, conversationId, messages: [...prev.messages, message] };
+    });
+  }, []);
+
+  const applyLiveAction = useCallback((action: ToolCall) => applyAction(undefined, action), [applyAction]);
+  const closeLiveActions = useCallback(() => {
+    setState(prev => ({
+      ...prev,
+      messages: prev.messages.map(message => message.source === 'live' ? {
+        ...message, toolCalls: message.toolCalls?.map(tool => tool.status === 'pending'
+          ? { ...tool, status: 'cancelled' } : tool)
+      } : message)
+    }));
+  }, []);
+
+  return { state, sendMessage, confirmToolCall, cancelToolCall, newConversation, setModel,
+    loadConversation, appendLiveMessage, applyLiveAction, closeLiveActions };
 }
