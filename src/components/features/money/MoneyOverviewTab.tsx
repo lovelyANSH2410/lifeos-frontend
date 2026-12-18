@@ -97,44 +97,18 @@ const MoneyOverviewTab: React.FC = () => {
         />
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Income */}
-        <div className="modern-card p-6">
-          <div className="flex items-center gap-2 mb-2 text-green-400">
-            <TrendingUp className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase">Total Income</span>
-          </div>
-          <p className="text-2xl font-bold text-white">{formatCurrency(overview.totalIncome)}</p>
+      <section className="money-ledger" aria-label="Monthly finances">
+        <div className="money-ledger-lead">
+          <p>Safe to spend</p>
+          <strong>{formatCurrency(overview.safeToSpend)}</strong>
+          <small>For the selected month</small>
         </div>
-
-        {/* Fixed Expenses */}
-        <div className="modern-card p-6">
-          <div className="flex items-center gap-2 mb-2 text-red-400">
-            <Calendar className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase">Fixed Expenses</span>
-          </div>
-          <p className="text-2xl font-bold text-white">{formatCurrency(overview.fixedExpensesTotal)}</p>
-        </div>
-
-        {/* Savings Total */}
-        <div className="modern-card p-6">
-          <div className="flex items-center gap-2 mb-2 text-blue-400">
-            <PiggyBank className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase">Total Savings</span>
-          </div>
-          <p className="text-2xl font-bold text-white">{formatCurrency(overview.savingsTotal)}</p>
-        </div>
-
-        {/* Safe to Spend */}
-        <div className="modern-card p-6">
-          <div className="flex items-center gap-2 mb-2 text-rose-400">
-            <Wallet className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase">Safe to Spend</span>
-          </div>
-          <p className="text-2xl font-bold text-white">{formatCurrency(overview.safeToSpend)}</p>
-        </div>
-      </div>
+        <dl className="money-ledger-breakdown">
+          <div><dt>Income</dt><dd>{formatCurrency(overview.totalIncome)}</dd></div>
+          <div><dt>Fixed expenses</dt><dd>{formatCurrency(overview.fixedExpensesTotal)}</dd></div>
+          <div><dt>Savings</dt><dd>{formatCurrency(overview.totalSavings)}</dd></div>
+        </dl>
+      </section>
 
       {/* Secondary Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

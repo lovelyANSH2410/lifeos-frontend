@@ -1,0 +1,110 @@
+/* LifeOS palette adapted from the Desktop google-labs-ui token roles. */
+:root {
+  color-scheme: dark;
+  --life-bg: #10121b;
+  --life-canvas: #151927;
+  --life-dot: #242b3e;
+  --life-panel: #191e2e;
+  --life-menu: #202637;
+  --life-field: #242b3d;
+  --life-hover: #2d3549;
+  --life-selected: #353d55;
+  --life-line: #333c52;
+  --life-text: #eef0f8;
+  --life-muted: #b0b8cd;
+  --life-secondary: #a0abc3;
+  --life-primary: #f1f4ff;
+  --life-on-primary: #171a28;
+  --life-link: #afcaff;
+  --life-agent: #cbbfff;
+  --life-agent-panel: #2b2244;
+  --life-success: #9de7c7;
+  --life-success-panel: #1a342f;
+  --life-warning: #f9cc83;
+  --life-warning-panel: #382c21;
+  --life-error: #ffb1bc;
+  --life-error-panel: #382734;
+  --life-brand-violet: #baabfd;
+  --life-brand-teal: #89e2d1;
+  --life-hero-violet: #322a57;
+  --life-hero-teal: #1c3945;
+  --life-heading: 'Google Sans Flex', Inter, system-ui, sans-serif;
+  --life-type: 'Google Sans Text', Inter, system-ui, sans-serif;
+  --life-code: 'Google Sans Code', ui-monospace, Menlo, monospace;
+  --life-motion: 0.2s ease-in-out;
+  --life-radius: 16px;
+  --life-rounded: 28px;
+  --life-pill: 9999px;
+  --bg-page: var(--life-bg);
+  --bg-card: var(--life-panel);
+  --bg-sidebar: var(--life-panel);
+  --border-subtle: var(--life-line);
+  --border-highlight: var(--life-selected);
+  --text-main: var(--life-text);
+  --text-secondary: var(--life-muted);
+}
+
+body { color: var(--life-text); background: var(--life-bg); font-family: var(--life-type); }
+:focus-visible { outline: 2px solid var(--life-link); outline-offset: 3px; }
+::selection { background: var(--life-selected); color: var(--life-text); }
+:where(button, a, summary) { -webkit-tap-highlight-color: transparent; }
+:where(input, textarea)::placeholder { opacity: 1; }
+.modern-card { box-shadow: none; }
+.modern-card:hover { box-shadow: none; transform: none; }
+.lifeos-landing-glass { background: var(--life-panel); }
+.landing-page [class*="animate-bounce-slow"], .landing-page [class*="animate-ping"] { animation: none; }
+
+.planner-page-heading {
+  padding: 20px 24px;
+  background: var(--life-panel);
+  border: 1px solid var(--life-line);
+  border-radius: var(--life-radius);
+}
+.planner-page-heading h2 { font: 400 clamp(28px, 4vw, 40px)/1.12 var(--life-heading); letter-spacing: -.045em; }
+.planner-page-heading p { font-size: 14px; margin-top: 4px; color: var(--life-muted); }
+.planner-section-tabs { display: flex; gap: 6px; overflow: auto; scrollbar-width: thin; padding: 4px; }
+.planner-section-tabs button {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px;
+  border: 1px solid var(--life-line); border-radius: var(--life-pill);
+  background: var(--life-panel); color: var(--life-muted); font-size: 13px; white-space: nowrap;
+}
+.planner-section-tabs button:hover { background: var(--life-hover); }
+.planner-section-tabs button[aria-pressed=true] { background: var(--life-selected); color: var(--life-text); }
+
+.money-ledger {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.7fr); gap: 20px; padding: 20px;
+  border-radius: var(--life-radius); background: var(--life-panel); border: 1px solid var(--life-line);
+}
+.money-ledger-lead { display: grid; gap: 4px; }
+.money-ledger-lead p, .money-ledger-lead small, .money-ledger-breakdown dt { font-size: 12px; color: var(--life-muted); }
+.money-ledger-lead strong {
+  font: 400 clamp(29px,4vw,46px)/1.06 var(--life-heading);
+  letter-spacing: -.04em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.money-ledger-breakdown { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; align-self: center; }
+.money-ledger-breakdown div { background: var(--life-field); border-radius: 12px; padding: 12px; min-width: 0; }
+.money-ledger-breakdown dd { font-size: clamp(13px,1.7vw,18px); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.planner-brain-form { display: flex; gap: 8px; align-items: center; }
+.planner-brain-form input {
+  min-width: 0; flex: 1; min-height: 40px; padding: 8px 12px; border: 1px solid var(--life-line);
+  background: var(--life-field); border-radius: 12px; font-size: 14px; color: var(--life-text);
+}
+@media (max-width: 640px) {
+  .money-ledger { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 16px; }
+  .money-ledger-breakdown div { padding: 8px; }
+  .planner-page-heading { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+.brain-loading { padding: 24px; color: var(--life-muted); font-size: 14px; }
+.lifeos-nav-signin {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px;
+  border: 1px solid var(--life-line); border-radius: var(--life-pill);
+  font-size: 14px; color: var(--life-text); background: var(--life-panel);
+}
+.lifeos-nav-signin:hover { background: var(--life-hover); }
+
+:where(.landing-page, .lifeos-view, .lifeos-auth) :is(.text-slate-500, .text-gray-500, .text-slate-600, .text-gray-600) {
+  color: var(--life-secondary);
+}

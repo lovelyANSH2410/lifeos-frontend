@@ -82,3 +82,6 @@ export const getMonthlyTransactions = async (month: string): Promise<MonthlyTran
     `${TRANSACTION_ENDPOINTS.GET_MONTHLY}?month=${month}`
   );
 };
+
+export const getTransactionById = (id: string) =>
+  apiRequest<TransactionResponse>(TRANSACTION_ENDPOINTS.GET_BY_ID(id));

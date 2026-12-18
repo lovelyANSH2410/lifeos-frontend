@@ -42,6 +42,7 @@ const plans: PlanDetails[] = [
       { text: 'Full Money Manager', included: true },
       { text: 'Vault & Documents', included: false },
       { text: 'Shared Features', included: false },
+      { text: 'AI Brain Assistant', included: false },
     ],
     icon: <Sparkles className="w-full h-full" />,
     gradient: 'from-gray-500 to-gray-600'
@@ -62,6 +63,7 @@ const plans: PlanDetails[] = [
       { text: 'Full Money Manager', included: true },
       { text: 'Vault & Documents', included: true },
       { text: 'Shared Features', included: false },
+      { text: 'AI Brain Assistant', included: false },
     ],
     popular: true,
     icon: <Zap className="w-full h-full" />,
@@ -83,6 +85,7 @@ const plans: PlanDetails[] = [
       { text: 'Full Money Manager', included: true },
       { text: 'Vault & Documents', included: true },
       { text: 'Shared Features', included: true },
+      { text: 'AI Brain Assistant', included: false },
     ],
     icon: <Users className="w-full h-full" />,
     gradient: 'from-rose-500 to-pink-600'
@@ -95,6 +98,7 @@ const plans: PlanDetails[] = [
     yearlyPrice: 0,
     lifetimePrice: 4999,
     features: [
+      { text: 'AI Brain Assistant (Autonomous Agent)', included: true },
       { text: 'Unlimited Everything', included: true },
       { text: 'All Pro Features', included: true },
       { text: 'All Couple Features', included: true },
